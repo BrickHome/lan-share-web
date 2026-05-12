@@ -2,14 +2,6 @@
 
 > 把电脑变成局域网文件服务器 · 浏览器扫码即传 · 零依赖纯 Node.js
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue)](https://github.com)
-[![Node](https://img.shields.io/badge/node-%3E%3D14-green)](https://nodejs.org)
-[![License](https://img.shields.io/badge/license-MIT-brightgreen)](LICENSE)
-
----
-
-<p align="center"><img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https%3A%2F%2Fgithub.com" width="200" alt="QR"><br><em>手机扫码即可访问 — 无需安装 App</em></p>
-
 ## ✨ 功能
 
 | | |
@@ -28,7 +20,7 @@
 
 ```bash
 # 克隆项目
-git clone https://github.com/your-username/lan-share-web.git
+git clone https://github.com/BrickHome/lan-share-web.git
 cd lan-share-web
 
 # 启动（无需 npm install — 零依赖！）
