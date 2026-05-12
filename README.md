@@ -25,7 +25,7 @@
 
 ```bash
 # 克隆项目
-git clone https://github.com/your-username/lan-share-web.git
+git clone https://github.com/BrickHome/lan-share-web.git
 cd lan-share-web
 
 # 启动（无需 npm install — 零依赖！）
