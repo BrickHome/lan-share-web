@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 · LAN Share</title>
+<style>
+  :root{--bg:#f5f6fa;--card:#fff;--text:#2d3436;--s:#636e72;--p:#6c5ce7;--ph:#5a4bd1;--d:#e17055;--su:#00b894;--b:#dfe6e9;--sh:0 2px 12px rgba(0,0,0,.08);--r:12px}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);padding:20px;max-width:640px;margin:0 auto}
+  .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .header h1{font-size:20px;display:flex;align-items:center;gap:8px}
+  .status{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;background:#e6f9f0;color:var(--su)}
+  .status .dot{width:8px;height:8px;border-radius:50%;background:var(--su)}
+  .card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+  .card h2{font-size:14px;font-weight:700;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #eee}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0}
+  .row:last-child{border-bottom:none}
+  .row label{font-size:13px}
+  .row input[type=number],.row input[type=text],.row input[type=password]{width:120px;padding:6px 10px;border:1px solid var(--b);border-radius:6px;font-size:13px;text-align:right;outline:none}
+  .row input:focus{border-color:var(--p)}
+  .row input.wide{width:240px;text-align:left}
+  .btn{padding:8px 16px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn-p{background:var(--p);color:#fff}.btn-p:hover{background:var(--ph)}
+  .btn-o{background:transparent;border:1px solid var(--b);color:var(--text)}.btn-o:hover{border-color:var(--p);color:var(--p)}
+  .btn-d{background:var(--d);color:#fff}.btn-sm{padding:4px 10px;font-size:11px}
+  .info{font-size:12px;color:var(--s);margin-top:4px}
+  .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:8px 20px;background:#2d3436;color:#fff;border-radius:20px;font-size:12px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .url-box{background:#f8f9fa;border-radius:8px;padding:8px 12px;font-family:monospace;font-size:12px;color:var(--p);word-break:break-all;margin:4px 0;cursor:pointer}
+  .url-box:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📡 LAN Share</h1>
+  <span class="status"><span class="dot"></span> 运行中</span>
+</div>
+
+<div class="card">
+  <h2>🌐 访问地址</h2>
+  <div id="urls"></div>
+  <div class="info" style="margin-top:8px">📱 手机浏览器扫码可访问 <a href="/share" target="_blank">分享页</a></div>
+</div>
+
+<div class="card">
+  <h2>⚙ 服务器配置</h2>
+  <div class="row"><label>端口号</label><input type="number" id="cfgPort" min="1024" max="65535"></div>
+  <div class="row"><label>访问密码</label><input type="text" id="cfgPass" placeholder="留空不设密码"></div>
+  <div class="row"><label>共享目录</label><input type="text" id="cfgDir" class="wide" placeholder="留空使用默认目录"></div>
+  <div style="margin-top:12px;display:flex;gap:8px">
+    <button class="btn btn-p" onclick="saveCfg()">💾 保存</button>
+    <button class="btn btn-o" onclick="loadCfg()">🔄 刷新</button>
+  </div>
+  <div class="info">⚠ 修改端口需重启服务生效 (Ctrl+C 后重新运行 node server.js)</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let tt;
+  function toast(m){const t=document.getElementById('toast');clearTimeout(tt);t.textContent=m;t.classList.add('show');tt=setTimeout(()=>t.classList.remove('show'),2000)}
+
+  async function loadCfg(){
+    const r=await fetch('/api/status'),s=await r.json();
+    document.getElementById('urls').innerHTML=s.ips.map(i=>`<div class="url-box" onclick="copy('http://${i.address}:${s.port}/share')" title="点击复制">http://${i.address}:${s.port}/share</div>`).join('');
+    const cfg=await(await fetch('/api/settings')).json();
+    document.getElementById('cfgPort').value=cfg.port;
+    document.getElementById('cfgPass').value=cfg.password||'';
+    document.getElementById('cfgDir').value=cfg.shareDir||'';
+  }
+
+  async function saveCfg(){
+    const cfg={port:parseInt(document.getElementById('cfgPort').value)||21520,password:document.getElementById('cfgPass').value.trim(),shareDir:document.getElementById('cfgDir').value.trim()};
+    await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)});
+    toast('已保存')
+  }
+
+  function copy(t){navigator.clipboard?.writeText(t).then(()=>toast('已复制'))}
+
+  loadCfg();
+</script>
+</body>
+</html>

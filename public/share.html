@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文件共享</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:16px}
+  .container{max-width:680px;margin:0 auto}
+  .header{text-align:center;color:#fff;padding:32px 0 20px}
+  .header h1{font-size:26px;margin-bottom:6px}.header p{font-size:14px;opacity:.8}
+  .card{background:#fff;border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 4px 20px rgba(0,0,0,.1)}
+  .card-title{font-size:15px;font-weight:700;color:#333;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #eee}
+  .search-box{position:relative;margin-bottom:12px}
+  .search-box input{width:100%;padding:9px 34px;border:2px solid #eee;border-radius:22px;font-size:14px;outline:none;background:#f8f9fa;transition:border-color .2s}
+  .search-box input:focus{border-color:#667eea;background:#fff}
+  .search-box .s-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;color:#999;pointer-events:none}
+  .search-box .clear-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;border:none;background:#ccc;color:#fff;font-size:11px;cursor:pointer;display:none;align-items:center;justify-content:center}
+  .search-box .clear-btn.show{display:flex}
+  .file-item{display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #f0f0f0;gap:10px}
+  .file-item:last-child{border-bottom:none}.file-item.encrypted{background:#fffdf5;border-radius:8px;padding:11px 8px}
+  .file-emoji{font-size:26px;flex-shrink:0;width:34px;text-align:center}
+  .file-info{flex:1;min-width:0}.file-name{display:block;font-size:14px;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file-size{font-size:11px;color:#999}
+  .file-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+  .qr-mini{width:26px;height:26px;border-radius:4px;cursor:pointer;border:1px solid #eee;transition:transform .2s}
+  .qr-mini:hover{transform:scale(2.8);z-index:10;position:relative;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+  .btn-dl{display:inline-block;padding:5px 13px;background:#667eea;color:#fff;text-decoration:none;border-radius:18px;font-size:12px;font-weight:500;border:none;cursor:pointer;white-space:nowrap;transition:background .2s}
+  .btn-dl:active{background:#5a6fd6}
+  .btn-copy{width:26px;height:26px;border-radius:50%;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0}
+  .btn-copy:hover{border-color:#667eea;background:#f0f0ff}
+  .decrypt-inp{width:60px;padding:4px 8px;border:1px solid #ddd;border-radius:10px;font-size:11px;text-align:center;outline:none}
+  .decrypt-inp:focus{border-color:#e17055}
+  .empty{text-align:center;color:#999;padding:28px;font-size:14px}
+  .no-match{text-align:center;color:#999;padding:24px;font-size:14px;display:none}
+  .upload-area{border:2px dashed #ddd;border-radius:12px;padding:28px;text-align:center;color:#999;cursor:pointer;transition:all .2s}
+  .upload-area:hover,.upload-area.drag-over{border-color:#667eea;color:#667eea;background:rgba(102,126,234,.05)}
+  .upload-area .icon{font-size:36px;margin-bottom:6px}
+  .encrypt-row{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:#666}
+  .encrypt-row input[type=checkbox]{width:15px;height:15px}
+  .encrypt-row input[type=password]{width:90px;padding:3px 7px;border:1px solid #ddd;border-radius:6px;font-size:11px;display:none}
+  .encrypt-row input[type=password].show{display:inline-block}
+  .text-section{margin-top:10px;border-top:1px solid #eee;padding-top:10px}
+  .text-header{font-size:13px;color:#666;cursor:pointer;display:flex;align-items:center;gap:4px;user-select:none}
+  .text-header .arr{transition:transform .2s;font-size:9px}.text-header .arr.open{transform:rotate(90deg)}
+  .text-body{display:none;margin-top:8px}.text-body.open{display:block}
+  .text-body textarea{width:100%;height:72px;padding:10px;border:2px solid #eee;border-radius:10px;font-size:13px;resize:vertical;outline:none;font-family:inherit}.text-body textarea:focus{border-color:#667eea}
+  .text-body button{margin-top:6px;padding:5px 16px;background:#667eea;color:#fff;border:none;border-radius:16px;font-size:12px;cursor:pointer}
+  .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:8px 20px;background:#2d3436;color:#fff;border-radius:20px;font-size:12px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .qr-popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:998}
+  .qr-popup.show{display:flex}
+  .qr-popup-inner{background:#fff;border-radius:16px;padding:20px;text-align:center}
+  .qr-popup-inner img{width:200px;height:200px}
+  .qr-popup-inner .url{font-size:11px;color:#666;margin:8px 0;word-break:break-all}
+  .qr-popup-inner button{padding:5px 20px;background:#667eea;color:#fff;border:none;border-radius:16px;cursor:pointer;font-size:12px}
+  .footer{text-align:center;color:rgba(255,255,255,.6);font-size:12px;padding:16px}
+  .admin-link{text-align:center;margin-top:4px}.admin-link a{color:rgba(255,255,255,.4);font-size:11px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header"><h1 id="pageTitle">📡 文件共享</h1><p id="pageSub">在同一局域网下访问此页面即可查看和下载文件</p></div>
+  <div class="card">
+    <div class="card-title">📤 上传</div>
+    <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()"><div class="icon">☁️</div><div>点击或拖拽上传文件</div></div>
+    <div class="encrypt-row"><input type="checkbox" id="encCheck" onchange="toggleEnc()"><label>🔐 加密 (AES-256-GCM)</label><input type="password" id="encPass" placeholder="密码" onchange="updateEnc()"></div>
+    <input type="file" id="fileInput" multiple onchange="handleUpload(this.files)" style="display:none">
+    <div class="text-section"><div class="text-header" onclick="toggleText()"><span class="arr" id="txtArrow">▶</span> 📝 分享文本</div><div class="text-body" id="txtBody"><textarea id="txtInput" placeholder="输入或粘贴文本..."></textarea><button onclick="submitText()">📤 分享</button></div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📁 文件 <span id="fileCount"></span></div>
+    <div class="search-box"><span class="s-icon">🔍</span><input type="text" id="searchInput" placeholder="搜索文件..." oninput="doFilter()" autocomplete="off"><button class="clear-btn" id="clearBtn" onclick="clearSearch()">✕</button></div>
+    <div id="fileList"><div class="empty">正在加载...</div></div>
+    <div class="no-match" id="noMatch">没有匹配的文件</div>
+  </div>
+  <div class="admin-link"><a href="/admin">⚙ 管理后台</a></div>
+  <div class="footer">LAN Share Web v1.0.0</div>
+</div>
+<div class="qr-popup" id="qrPopup" onclick="hideQR()"><div class="qr-popup-inner" onclick="event.stopPropagation()"><img id="qrLarge" src=""><div class="url" id="qrLargeUrl"></div><button onclick="hideQR()">关闭</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+  let encPassword='';
+  const encCheck=document.getElementById('encCheck'),encPass=document.getElementById('encPass');
+  function toggleEnc(){if(encCheck.checked){encPass.classList.add('show');encPass.focus()}else{encPass.classList.remove('show');encPass.value='';encPassword=''}}
+  function updateEnc(){encPassword=encPass.value}
+
+  const ua=document.getElementById('uploadArea');
+  ua.addEventListener('dragover',e=>{e.preventDefault();ua.classList.add('drag-over')});
+  ua.addEventListener('dragleave',()=>ua.classList.remove('drag-over'));
+  ua.addEventListener('drop',e=>{e.preventDefault();ua.classList.remove('drag-over');handleUpload(e.dataTransfer.files)});
+
+  async function load(){
+    try{
+      const r=await fetch('/api/status');
+      if(r.status===401){window.location.href='/login';return}
+      const s=await r.json();
+      document.getElementById('pageTitle').textContent='📡 '+s.name;
+      document.getElementById('pageSub').textContent=s.ips.map(i=>i.address+':'+s.port).join(' · ');
+      loadFiles();
+    }catch(e){console.error(e)}
+  }
+
+  async function loadFiles(){
+    const r=await fetch('/api/files'),files=await r.json();
+    document.getElementById('fileCount').textContent='('+files.length+')';
+    if(!files.length){document.getElementById('fileList').innerHTML='<div class="empty">还没有共享文件</div>';return}
+    const ips=(await(await fetch('/api/status')).json()).ips;
+    const base=ips.length?'http://'+ips[0].address+':'+(await(await fetch('/api/status')).json()).port:'';
+    document.getElementById('fileList').innerHTML=files.map((f,i)=>{
+      const du='/api/download?name='+encodeURIComponent(f.name);
+      const qrText=base+du;
+      const qrSrc='https://api.qrserver.com/v1/create-qr-code/?size=120x120&data='+encodeURIComponent(qrText);
+      if(f.encrypted){
+        return `<div class="file-item encrypted"><span class="file-emoji">🔒</span><div class="file-info"><span class="file-name">${esc(f.originalName)}</span><span class="file-size">${f.sizeReadable} · 🔐 加密</span></div><div class="file-actions"><img class="qr-mini" src="${qrSrc}" onclick="showQR('${esc(qrText)}')"><input class="decrypt-inp" type="password" placeholder="密码" id="pass_${i}"><button class="btn-dl" onclick="dlEnc('${esc(f.name)}',document.getElementById('pass_${i}').value)">解密</button></div></div>`;
+      }
+      return `<div class="file-item"><span class="file-emoji">${f.emoji}</span><div class="file-info"><span class="file-name">${esc(f.name)}</span><span class="file-size">${f.sizeReadable}</span></div><div class="file-actions"><img class="qr-mini" src="${qrSrc}" onclick="showQR('${esc(qrText)}')"><button class="btn-copy" onclick="copyLink('${esc(qrText)}')" title="复制链接">🔗</button><a class="btn-dl" href="${du}" download>下载</a></div></div>`;
+    }).join('');
+  }
+
+  async function handleUpload(files){
+    if(!files||!files.length)return;
+    for(const f of files){
+      const fd=new FormData();fd.append('file',f);
+      let url='/api/upload';if(encPassword)url+='?encrypt='+encodeURIComponent(encPassword);
+      try{await fetch(url,{method:'POST',body:fd});loadFiles()}catch(e){alert('上传失败:'+e.message)}
+    }
+  }
+
+  async function submitText(){
+    const t=document.getElementById('txtInput').value.trim();
+    if(!t){toast('请输入文本');return}
+    try{
+      const r=await fetch('/api/upload-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,encrypt:encPassword||undefined})});
+      if(r.ok){document.getElementById('txtInput').value='';loadFiles();toast('已分享')}
+    }catch(e){alert('失败:'+e.message)}
+  }
+
+  async function dlEnc(name,pw){
+    if(!pw){alert('请输入解密密码');return}
+    const url='/api/download?name='+encodeURIComponent(name)+'&decrypt='+encodeURIComponent(pw);
+    const r=await fetch(url);
+    if(r.ok){
+      const b=await r.blob();const a=document.createElement('a');
+      a.href=URL.createObjectURL(b);a.download=name.replace(/.enc$/,'');a.click();
+      URL.revokeObjectURL(a.href);
+    }else{const e=await r.json();alert('解密失败: '+(e.error||'密码错误'))}
+  }
+
+  function copyLink(url){navigator.clipboard?.writeText(url).then(()=>toast('链接已复制'))}
+  function showQR(url){document.getElementById('qrLarge').src='https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(url);document.getElementById('qrLargeUrl').textContent=url;document.getElementById('qrPopup').classList.add('show')}
+  function hideQR(){document.getElementById('qrPopup').classList.remove('show')}
+  function toggleText(){const b=document.getElementById('txtBody'),a=document.getElementById('txtArrow');b.classList.toggle('open');a.classList.toggle('open')}
+
+  function doFilter(){
+    const kw=document.getElementById('searchInput').value.toLowerCase().trim();
+    document.getElementById('clearBtn').classList.toggle('show',kw.length>0);
+    const items=document.querySelectorAll('.file-item');let v=0;
+    items.forEach(el=>{const n=(el.querySelector('.file-name')?.textContent||'').toLowerCase();const m=!kw||n.includes(kw);el.style.display=m?'':'';if(m)v++});
+    document.getElementById('fileCount').textContent=kw?'('+v+'/'+items.length+')':'('+items.length+')';
+    document.getElementById('noMatch').style.display=(v===0&&items.length>0)?'block':'none';
+  }
+  function clearSearch(){document.getElementById('searchInput').value='';doFilter();document.getElementById('searchInput').focus()}
+
+  let tt;
+  function toast(m){const t=document.getElementById('toast');clearTimeout(tt);t.textContent=m;t.classList.add('show');tt=setTimeout(()=>t.classList.remove('show'),2000)}
+  function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+  load();
+</script>
+</body>
+</html>

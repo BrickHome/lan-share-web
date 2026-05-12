@@ -1,0 +1,17 @@
+{
+  "name": "lan-share-web",
+  "version": "1.0.0",
+  "description": "局域网文件共享 Web 服务 — 把电脑变成局域网文件服务器，浏览器扫码即传",
+  "main": "server.js",
+  "bin": { "lan-share": "./server.js" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js --dev"
+  },
+  "keywords": ["lan", "file-share", "local-network", "http-server", "file-transfer", "encryption"],
+  "author": "",
+  "license": "MIT",
+  "engines": { "node": ">=14.0.0" },
+  "dependencies": {},
+  "devDependencies": {}
+}
