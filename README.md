@@ -2,6 +2,11 @@
 
 > 把电脑变成局域网文件服务器 · 浏览器扫码即传 · 零依赖纯 Node.js
 
+[![Version](https://img.shields.io/badge/version-1.0.0-blue)](https://github.com)
+[![Node](https://img.shields.io/badge/node-%3E%3D14-green)](https://nodejs.org)
+[![License](https://img.shields.io/badge/license-MIT-brightgreen)](LICENSE)
+
+---
 ## ✨ 功能
 
 | | |
@@ -20,7 +25,7 @@
 
 ```bash
 # 克隆项目
-git clone https://github.com/BrickHome/lan-share-web.git
+git clone https://github.com/your-username/lan-share-web.git
 cd lan-share-web
 
 # 启动（无需 npm install — 零依赖！）
